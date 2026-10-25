@@ -1,0 +1,18 @@
+# Runtime dependencies (verified in the existing Python 3.13 environment)
+streamlit==1.63.0
+python-dotenv==1.2.4
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+dlib-bin==20.0.1
+face_recognition_models @ git+https://github.com/ageitgey/face_recognition_models@e67de717267507d1e9246de95692eb8be736ab61
+setuptools<81
+supabase==2.31.0
+postgrest==2.31.0
+bcrypt==5.0.0
+segno==1.6.6
+Pillow==12.3.0
+librosa==1.0.0
+Resemblyzer==0.1.4
+requests==2.34.2
+torch==2.14.0
