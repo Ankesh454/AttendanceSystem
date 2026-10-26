@@ -211,7 +211,13 @@ def _admin_styles():
       [data-testid="stMainBlockContainer"]{max-width:1700px;padding:1rem 1.35rem 2.5rem;color:#233450}
       [data-testid="stMainBlockContainer"] h1,[data-testid="stMainBlockContainer"] h2,[data-testid="stMainBlockContainer"] h3{color:#14284a;letter-spacing:-.025em}
       [data-testid="stSidebar"]{min-width:225px;max-width:225px;background:#14284a;border-right:1px solid #dce4ef}
-      [data-testid="stSidebarNav"],#MainMenu,footer,[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],.stDeployButton{display:none!important}
+      [data-testid="stSidebarNav"],#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"],.stDeployButton{display:none!important}
+      [data-testid="stHeader"]{background:transparent!important;z-index:99!important}
+      [data-testid="stSidebarCollapsedControl"]{display:flex!important;visibility:visible!important;z-index:999999!important;top:8px!important;left:8px!important}
+      [data-testid="stSidebarCollapsedControl"] button{background:#ffffff!important;color:#14284a!important;border:1px solid #c5d0df!important;border-radius:8px!important;box-shadow:0 2px 8px rgba(20,40,74,.12)!important}
+      [data-testid="stSidebarCollapsedControl"] svg{fill:#14284a!important;color:#14284a!important}
+      [data-testid="stSidebarCollapseButton"] button{color:#edf3ff!important}
+      [data-testid="stSidebarCollapseButton"] svg{fill:#edf3ff!important}
       [data-testid="stSidebar"] *{color:#edf3ff}
       [data-testid="stSidebar"] button{background:#22395e!important;color:#fff!important;border:1px solid #3b5277!important}
       .admin-brand{display:flex;gap:9px;align-items:center;padding:.35rem 0 1rem;font-size:.92rem;line-height:1.2}
