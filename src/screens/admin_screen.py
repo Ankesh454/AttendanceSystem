@@ -208,14 +208,14 @@ def _admin_styles():
     st.markdown("""
     <style>
       .stApp,[data-testid="stAppViewContainer"]{background:#f7f9fd;color:#22324d;font-family:Inter,Arial,sans-serif}
-      [data-testid="stMainBlockContainer"]{max-width:1700px;padding:1rem 1.35rem 2.5rem;color:#233450}
+      [data-testid="stMainBlockContainer"],.main .block-container{max-width:100%!important;padding:1.5rem 2.5rem 3rem!important;box-sizing:border-box!important;color:#233450}
       [data-testid="stMainBlockContainer"] h1,[data-testid="stMainBlockContainer"] h2,[data-testid="stMainBlockContainer"] h3{color:#14284a;letter-spacing:-.025em}
-      [data-testid="stSidebar"]{min-width:225px;max-width:225px;background:#14284a;border-right:1px solid #dce4ef}
-      [data-testid="stSidebarNav"],#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"],.stDeployButton{display:none!important}
+      [data-testid="stSidebar"]{background:#14284a!important;border-right:1px solid #dce4ef!important}
+      [data-testid="stSidebarNav"],#MainMenu,footer,[data-testid="stDecoration"],.stDeployButton{display:none!important}
       [data-testid="stHeader"]{background:transparent!important;z-index:99!important}
-      [data-testid="stSidebarCollapsedControl"]{display:flex!important;visibility:visible!important;z-index:999999!important;top:8px!important;left:8px!important}
-      [data-testid="stSidebarCollapsedControl"] button{background:#ffffff!important;color:#14284a!important;border:1px solid #c5d0df!important;border-radius:8px!important;box-shadow:0 2px 8px rgba(20,40,74,.12)!important}
-      [data-testid="stSidebarCollapsedControl"] svg{fill:#14284a!important;color:#14284a!important}
+      [data-testid="stExpandSidebarButton"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:inline-flex!important;visibility:visible!important}
+      [data-testid="stExpandSidebarButton"] button,[data-testid="stSidebarCollapsedControl"] button,[data-testid="collapsedControl"] button{background:#ffffff!important;color:#14284a!important;border:1px solid #c5d0df!important;border-radius:8px!important;box-shadow:0 2px 8px rgba(20,40,74,.12)!important}
+      [data-testid="stExpandSidebarButton"] svg,[data-testid="stSidebarCollapsedControl"] svg,[data-testid="collapsedControl"] svg{fill:#14284a!important;color:#14284a!important}
       [data-testid="stSidebarCollapseButton"] button{color:#edf3ff!important}
       [data-testid="stSidebarCollapseButton"] svg{fill:#edf3ff!important}
       [data-testid="stSidebar"] *{color:#edf3ff}
