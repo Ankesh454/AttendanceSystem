@@ -93,9 +93,9 @@ def _dashboard():
                 "Student Enrollments", "Attendance Records", "Reports and CSV Export",
                 "Account Management", "Settings and System Status"]
     menu_icons = {
-        "Dashboard": "⌂", "Students": "♙", "Teachers": "♟", "Subjects and Sections": "▣",
-        "Student Enrollments": "▤", "Attendance Records": "▦", "Reports and CSV Export": "▧",
-        "Account Management": "♙", "Settings and System Status": "⚙",
+        "Dashboard": "⌂", "Students": "🧑🏻‍🎓", "Teachers": "👨🏻‍🏫", "Subjects and Sections": "▣",
+        "Student Enrollments": "📥", "Attendance Records": "🔖", "Reports and CSV Export": "📄",
+        "Account Management": "🏛️", "Settings and System Status": "⚙️",
     }
     menu_labels = {"Subjects and Sections": "Classes / Subjects", "Reports and CSV Export": "Reports",
                    "Settings and System Status": "Settings / System"}
