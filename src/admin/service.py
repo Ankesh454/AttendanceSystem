@@ -76,22 +76,74 @@ def provision_admin(setup_token, name, username, password):
     return _admin_profile(response.data[0])
 
 
+def is_env_admin():
+    admin = st.session_state.get("admin_data") or {}
+    return bool(admin.get("is_env_admin") or str(admin.get("admin_id")) == "env-admin")
+
+
+def get_admin_by_id(admin_id):
+    if not admin_id:
+        return None
+    if str(admin_id) == "env-admin":
+        env_username = (get_secret("ADMIN_USERNAME") or "").strip().lower()
+        if not env_username:
+            return None
+        return {
+            "admin_id": "env-admin",
+            "name": get_secret("ADMIN_NAME") or "Administrator",
+            "username": env_username,
+            "is_active": True,
+            "is_env_admin": True,
+        }
+    try:
+        rows = (
+            supabase.table("admins")
+            .select("admin_id,name,username,is_active")
+            .eq("admin_id", admin_id)
+            .limit(1)
+            .execute()
+            .data
+        )
+        if rows:
+            profile = rows[0]
+            profile["is_env_admin"] = False
+            return profile
+    except Exception:
+        pass
+    return None
+
+
 def admin_login(username, password):
     normalized = username.strip().lower()
     env_username = (get_secret("ADMIN_USERNAME") or "").strip().lower()
+    env_password = get_secret("ADMIN_PASSWORD") or ""
     env_password_hash = get_secret("ADMIN_PASSWORD_HASH") or ""
-    if env_username and env_password_hash and normalized == env_username:
-        try:
-            if bcrypt.checkpw(password.encode("utf-8"), env_password_hash.encode("ascii")):
-                return {
-                    "admin_id": "env-admin",
-                    "name": get_secret("ADMIN_NAME") or "Administrator",
-                    "username": env_username,
-                    "is_active": True,
-                }
-        except (ValueError, TypeError, AttributeError):
-            return None
+
+    if env_username and (env_password or env_password_hash) and normalized == env_username:
+        matched = False
+        # 1. Direct password match (from ADMIN_PASSWORD in .env)
+        if env_password and hmac.compare_digest(password.encode("utf-8"), env_password.encode("utf-8")):
+            matched = True
+        # 2. Bcrypt hash match (from ADMIN_PASSWORD_HASH in .env)
+        elif env_password_hash:
+            try:
+                if bcrypt.checkpw(password.encode("utf-8"), env_password_hash.encode("ascii")):
+                    matched = True
+            except (ValueError, TypeError, AttributeError):
+                # Fallback if user put plain-text password into ADMIN_PASSWORD_HASH
+                if hmac.compare_digest(password.encode("utf-8"), env_password_hash.encode("utf-8")):
+                    matched = True
+
+        if matched:
+            return {
+                "admin_id": "env-admin",
+                "name": get_secret("ADMIN_NAME") or "Administrator",
+                "username": env_username,
+                "is_active": True,
+                "is_env_admin": True,
+            }
         return None
+
     try:
         try:
             rows = supabase.table("admins").select("admin_id,name,username,password_hash,is_active").eq("username", normalized).limit(1).execute().data
@@ -111,7 +163,11 @@ def admin_login(username, password):
         verified = bcrypt.checkpw(password.encode("utf-8"), row["password_hash"].encode("ascii"))
     except (ValueError, TypeError, KeyError, AttributeError):
         verified = False
-    return _admin_profile(row) if verified else None
+    if verified:
+        profile = _admin_profile(row)
+        profile["is_env_admin"] = False
+        return profile
+    return None
 
 
 def _admin_profile(row):
@@ -203,6 +259,8 @@ def admin_accounts():
 
 def save_admin(admin_id, name, username, password=None, active=True):
     require_admin()
+    if not admin_id and not is_env_admin():
+        raise PermissionError("Only the administrator defined in the .env file has permission to add new administrator accounts.")
     name, username = name.strip(), username.strip().lower()
     _validate_identity(name, username)
     current_admin = str(st.session_state.get("admin_data", {}).get("admin_id"))
@@ -306,6 +364,21 @@ def delete_teacher(teacher_id):
     response = supabase.table("teachers").delete().eq("teacher_id", teacher_id).select("teacher_id").execute()
     if not response.data:
         raise ValueError("Teacher was not deleted.")
+    return response.data
+
+
+def delete_admin(admin_id):
+    require_admin()
+    if not is_env_admin():
+        raise PermissionError("Only the administrator defined in the .env file has permission to delete administrator accounts.")
+    if str(admin_id) == "env-admin":
+        raise ValueError("The administrator configured in the .env file cannot be deleted.")
+    current_admin = str(st.session_state.get("admin_data", {}).get("admin_id"))
+    if str(admin_id) == current_admin:
+        raise ValueError("You cannot delete the admin account currently in use.")
+    response = supabase.table("admins").delete().eq("admin_id", admin_id).select("admin_id").execute()
+    if not response.data:
+        raise ValueError("Admin account was not deleted.")
     return response.data
 
 

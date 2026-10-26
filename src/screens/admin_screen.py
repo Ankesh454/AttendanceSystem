@@ -7,11 +7,31 @@ from html import escape
 from PIL import Image
 
 from src.admin import service
+from src.auth.session_tokens import sync_auth_query_params, verify_session_token
 from src.pipelines.face_pipeline import get_face_embeddings, get_trained_model
 from src.pipelines.voice_pipeline import get_voice_embedding
 
 
+def _restore_admin_session():
+    if st.session_state.get("is_logged_in") and st.session_state.get("user_role") == "admin":
+        return
+    param_role = st.query_params.get("role")
+    param_uid = st.query_params.get("uid")
+    param_auth = st.query_params.get("auth")
+    if param_role == "admin" and verify_session_token(param_auth, "admin", param_uid):
+        profile = service.get_admin_by_id(param_uid)
+        if profile and profile.get("is_active", True):
+            st.session_state.update({
+                "is_logged_in": True,
+                "user_role": "admin",
+                "login_type": "admin",
+                "admin_data": profile,
+            })
+
+
 def admin_screen():
+    _restore_admin_session()
+
     if st.session_state.get("is_logged_in") and st.session_state.get("user_role") != "admin":
         st.error("This account cannot access the Admin portal.")
         return
@@ -36,14 +56,11 @@ def _admin_login():
                 password = st.text_input(
                     "Password",
                     type="password",
-                    help="Enter the original password. ADMIN_PASSWORD_HASH in .env is a bcrypt verifier, not the password.",
+                    help="Enter your admin password as defined in your .env file (ADMIN_PASSWORD) or your account password.",
                     placeholder="Your admin password",
                 )
                 submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
     if submitted:
-        if password.startswith(("$2a$", "$2b$", "$2y$")):
-            st.error("That looks like the bcrypt hash from .env. Enter the original admin password instead.")
-            return
         try:
             profile = service.admin_login(username, password)
             if profile:
@@ -62,6 +79,7 @@ def _start_session(profile):
         "login_type": "admin",
         "admin_data": profile,
     })
+    sync_auth_query_params("admin", profile["admin_id"])
     st.rerun()
 
 
@@ -365,7 +383,7 @@ def _readable_datetime(value):
         parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed.astimezone(timezone.utc).strftime("%b %d, %Y · %I:%M %p UTC")
+        return parsed.astimezone(timezone.utc).strftime("%b %d, %Y · %I:%M %p")
     except (TypeError, ValueError):
         return str(value)
 
@@ -461,7 +479,20 @@ def _students(rows, supports_status=True):
     select_col, remove_col = st.columns([4, 1], vertical_alignment="bottom")
     selection = select_col.selectbox("Select a student to edit or remove", ["Choose a student to edit", *options.keys()], key="admin_student_select")
     current = options.get(selection, {})
-    _remove_record("student", current.get("student_id"), lambda: service.delete_student(current.get("student_id")), remove_col)
+    student_selected = bool(current.get("student_id"))
+    with remove_col:
+        remove_clicked = st.button("Remove", key="remove_student_btn", type="primary", icon=":material/delete:", use_container_width=True, disabled=not student_selected)
+    if student_selected and remove_clicked:
+        st.session_state["confirm_remove_student"] = str(current["student_id"])
+    if student_selected and st.session_state.get("confirm_remove_student") == str(current["student_id"]):
+        st.warning("Confirm removal of this student. Related enrollment or attendance history may prevent deletion.")
+        confirm_col, cancel_col = st.columns(2)
+        if confirm_col.button("Confirm remove", key=f"confirm_remove_student_{current['student_id']}", type="primary"):
+            st.session_state.pop("confirm_remove_student", None)
+            _run_action(lambda: service.delete_student(current["student_id"]), "Student removed.")
+        if cancel_col.button("Cancel", key=f"cancel_remove_student_{current['student_id']}"):
+            st.session_state.pop("confirm_remove_student", None)
+            st.rerun()
     show_form = bool(current) or st.session_state.get("admin_show_student_form", False)
     if not show_form:
         st.info("Choose Add Student to create a profile, or select a student above to edit or remove one.")
@@ -694,8 +725,15 @@ def _reports(data):
 
 
 def _account_management(admin):
+    is_root = service.is_env_admin()
     st.subheader("Administrator accounts")
-    st.caption("Passwords are stored as bcrypt hashes. The environment based operator account is managed in deployment secrets.")
+    st.caption("Root administrator credentials are managed in the .env file. Additional database-backed administrators can be added by the root admin.")
+
+    if is_root:
+        st.success("👑 **Root Administrator (.env)**: You have full permissions to add new administrators and delete administrator accounts.")
+    else:
+        st.info("🔒 **Standard Administrator**: Only the root administrator defined in the `.env` file has permission to add or delete administrator accounts.")
+
     st.info(f"Current session: {admin.get('name', 'Administrator')} ({admin.get('username', 'configured admin')})")
     try:
         account_data = service.admin_accounts()
@@ -712,17 +750,51 @@ def _account_management(admin):
                      use_container_width=True, hide_index=True)
     else:
         st.info("No database-backed admin accounts exist. The configured environment account remains available.")
+
     labels = {f"{row.get('username')} · {row.get('admin_id')}": row for row in accounts}
-    selection = st.selectbox("Edit admin account", ["New admin", *labels], key="admin_account_select")
-    current = labels.get(selection, {})
+
+    if is_root:
+        options = ["New admin", *labels.keys()]
+    else:
+        options = list(labels.keys()) if labels else ["No editable accounts"]
+
+    selection = st.selectbox("Select admin account", options, key="admin_account_select")
+    current = labels.get(selection, {}) if selection != "New admin" else {}
+
+    if not is_root and selection == "No editable accounts":
+        return
+
     with st.form("admin_account_form"):
+        st.markdown("##### " + ("Add new administrator" if selection == "New admin" else f"Edit admin: {current.get('name', current.get('username', ''))}"))
         name = st.text_input("Name", value=current.get("name", ""))
         username = st.text_input("Username", value=current.get("username", ""))
-        password = st.text_input("Set or reset password", type="password", help="Leave blank to keep the current password.")
+        password = st.text_input("Set or reset password", type="password", help="Leave blank to keep the current password." if selection != "New admin" else "Enter a strong password (at least 12 characters).")
         active = st.checkbox("Account active", value=bool(current.get("is_active", True))) if supports_status else None
         saved = st.form_submit_button("Save admin account", type="primary")
+
     if saved:
         _run_action(lambda: service.save_admin(current.get("admin_id"), name, username, password, active), "Admin account saved.")
+
+    # Delete admin option — ONLY available to root (.env) admin and for database admins
+    if is_root and current.get("admin_id") and str(current.get("admin_id")) != "env-admin":
+        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("##### ⚠️ Danger Zone")
+            st.caption(f"Permanently remove administrator **{current.get('username')}** ({current.get('name')}).")
+            delete_key = f"confirm_delete_admin_{current['admin_id']}"
+            if not st.session_state.get(delete_key):
+                if st.button("Delete this admin account", key=f"btn_delete_admin_{current['admin_id']}", type="secondary", icon=":material/delete:"):
+                    st.session_state[delete_key] = True
+                    st.rerun()
+            else:
+                st.warning(f"Are you sure you want to permanently delete **{current.get('username')}**? This action cannot be undone.")
+                col_yes, col_no = st.columns(2)
+                if col_yes.button("Confirm Delete", key=f"confirm_yes_admin_{current['admin_id']}", type="primary"):
+                    st.session_state.pop(delete_key, None)
+                    _run_action(lambda: service.delete_admin(current["admin_id"]), f"Admin account '{current.get('username')}' deleted.")
+                if col_no.button("Cancel", key=f"confirm_no_admin_{current['admin_id']}"):
+                    st.session_state.pop(delete_key, None)
+                    st.rerun()
 
 
 def _system_status(data):

@@ -12,13 +12,14 @@ import streamlit as st
 SESSION_TTL_SECONDS = 8 * 60 * 60
 
 
+from src.database.config import get_secret
+
+
 def _session_secret():
-    secret = os.getenv("STUDENT_SESSION_SECRET")
+    secret = get_secret("STUDENT_SESSION_SECRET") or get_secret("SESSION_SECRET")
     if not secret:
-        try:
-            secret = st.secrets.get("STUDENT_SESSION_SECRET")
-        except Exception:
-            secret = None
+        # Resilient fallback so page refresh never logs the user out if variable is unset
+        secret = "snapshot-class-persistent-session-secret-2026"
     return secret
 
 

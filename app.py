@@ -43,22 +43,30 @@ def main():
         and st.session_state.get(profile_key)
     )
 
-    if not has_valid_session and param_role in ('student', 'teacher') and verify_session_token(param_auth, param_role, param_uid):
+    if not has_valid_session and param_role in ('student', 'teacher', 'admin') and verify_session_token(param_auth, param_role, param_uid):
         try:
-            restored_profile = (
-                get_student_by_id(param_uid)
-                if param_role == 'student'
-                else get_teacher_by_id(param_uid)
-                if param_role == 'teacher'
-                else None
-            )
+            if param_role == 'student':
+                restored_profile = get_student_by_id(param_uid)
+            elif param_role == 'teacher':
+                restored_profile = get_teacher_by_id(param_uid)
+            elif param_role == 'admin':
+                from src.admin import service
+                restored_profile = service.get_admin_by_id(param_uid)
+            else:
+                restored_profile = None
         except Exception:
             restored_profile = None
 
         if restored_profile:
             st.session_state['is_logged_in'] = True
             st.session_state['user_role'] = param_role
-            st.session_state['student_data' if param_role == 'student' else 'teacher_data'] = restored_profile
+            if param_role == 'student':
+                st.session_state['student_data'] = restored_profile
+            elif param_role == 'teacher':
+                st.session_state['teacher_data'] = restored_profile
+            elif param_role == 'admin':
+                st.session_state['admin_data'] = restored_profile
+                st.session_state['login_type'] = 'admin'
             has_valid_session = True
             role = param_role
 
@@ -67,6 +75,7 @@ def main():
         st.session_state['user_role'] = None
         st.session_state.pop('student_data', None)
         st.session_state.pop('teacher_data', None)
+        st.session_state.pop('admin_data', None)
         for key in ('role', 'uid', 'auth'):
             if key in st.query_params:
                 del st.query_params[key]
@@ -89,6 +98,10 @@ def main():
 
     elif has_valid_session and role == 'teacher':
         teacher_screen()
+
+    elif has_valid_session and role == 'admin':
+        from src.screens.admin_screen import admin_screen
+        admin_screen()
 
     elif st.session_state.get('login_type') == 'student':
         student_screen()
