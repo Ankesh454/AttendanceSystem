@@ -6,10 +6,10 @@ import streamlit as st
 def footer_home():
     st.markdown("""
         <div style="
-            margin-top: 4rem; 
-            margin-bottom: 2rem; 
-            border-top: 1px solid #E2E8F0; 
-            padding-top: 1.5rem; 
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+            border-top: 1px solid #E2E8F0;
+            padding-top: 0.75rem;
             text-align: center;
         ">
             <div style="
@@ -32,10 +32,10 @@ def footer_home():
 def footer_dashboard():
     st.markdown("""
         <div style="
-            margin-top: 3rem; 
-            margin-bottom: 1.5rem; 
-            border-top: 1px solid #E2E8F0; 
-            padding-top: 1.25rem; 
+            margin-top: 3rem;
+            margin-bottom: 1.5rem;
+            border-top: 1px solid #E2E8F0;
+            padding-top: 1.25rem;
             text-align: center;
         ">
             <div style="
