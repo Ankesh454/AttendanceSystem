@@ -31,6 +31,18 @@ from PIL import Image
 logger = logging.getLogger(__name__)
 
 
+def _faceid_failure_hint(error):
+    """Give a useful setup hint without rendering credentials or raw URLs."""
+    if isinstance(error, RuntimeError) and "Supabase is not configured" in str(error):
+        return "Supabase credentials are missing. Add SUPABASE_URL and SUPABASE_KEY to the deployed app's Streamlit Secrets."
+    error_name = type(error).__name__
+    if error_name in {"ConnectError", "ConnectTimeout", "ReadTimeout", "TimeoutException"}:
+        return "The app could not reach Supabase. Check the deployed SUPABASE_URL and Supabase project availability."
+    if error_name == "APIError":
+        return "Supabase rejected the request. Check the API key, students table permissions/RLS, and schema."
+    return f"Technical cause: {error_name}. Check the Streamlit app logs for the full traceback."
+
+
 def student_dashboard():
     student_data = st.session_state.student_data
     student_id = student_data['student_id']
@@ -304,8 +316,10 @@ def student_screen():
                     image = np.array(Image.open(photo_source).convert("RGB"))
                     with st.spinner("Verifying your FaceID…"):
                         detected, _, num_faces = predict_attendance(image)
-                except Exception:
+                except Exception as error:
+                    logger.exception("FaceID verification failed")
                     st.error("FaceID verification is temporarily unavailable. Try username and password.")
+                    st.caption(_faceid_failure_hint(error))
                     detected, num_faces = {}, -1
 
                 if num_faces < 0:
@@ -320,8 +334,10 @@ def student_screen():
                     student_id = next(iter(detected))
                     try:
                         student = get_student_by_id(student_id)
-                    except Exception:
+                    except Exception as error:
+                        logger.exception("FaceID matched a student, but the student profile could not be loaded")
                         student = None
+                        st.caption(_faceid_failure_hint(error))
                     if student:
                         _start_student_session(student)
                     else:

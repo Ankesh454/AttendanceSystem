@@ -470,6 +470,8 @@ ADMIN_SETUP_TOKEN = "a-private-admin-provisioning-token"
 TEACHER_INVITE_CODE = "a-private-teacher-registration-code"
 ```
 
+For Streamlit Community Cloud, the local `.env` file is not deployed with the app. Open the app's **Settings → Secrets** and add `SUPABASE_URL` and `SUPABASE_KEY` there using the same TOML format above, then reboot the app. Do not paste the key into source code or browser-side settings. If the app can reach Supabase but admin data fails, configure the server-side service-role key as `SUPABASE_KEY`; student and teacher table access must also be allowed by the corresponding RLS policies.
+
 Use the exact secret names expected by the application's database code. The admin table's RLS requires a server-side service-role key with the current custom-session design; keep it only in server secrets and never expose it to browser code. The home page can render without database secrets, but sign-in and data operations require a configured Supabase project.
 
 **Important:** Never commit real database credentials, privileged API keys, passwords, or OTP credentials to GitHub.
