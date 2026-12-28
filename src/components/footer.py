@@ -25,7 +25,7 @@ def footer_home():
                 <span style="color: #CBD5E1;">·</span>
                 <span>AI Biometric Attendance</span>
                 <span style="color: #CBD5E1;">·</span>
-                <span>© 2025</span>
+                <span>© 2027 SnapShot Class</span>
             </div>
         </div>
     """, unsafe_allow_html=True)
