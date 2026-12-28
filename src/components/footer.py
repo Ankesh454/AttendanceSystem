@@ -21,9 +21,8 @@ def footer_home():
                 font-weight: 500;
                 letter-spacing: 0.01em;
             ">
-                <span style="font-weight: 700; color: #475569;">SnapShot Class</span>
                 <span style="color: #CBD5E1;">·</span>
-                <span>AI Biometric Attendance</span>
+                <span>AI Biometric and Voice Attendance</span>
                 <span style="color: #CBD5E1;">·</span>
                 <span>© 2027 SnapShot Class</span>
             </div>
